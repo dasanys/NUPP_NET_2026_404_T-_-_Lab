@@ -1,41 +1,69 @@
-﻿using Lab1.Models;
+﻿using System;
+using System.Linq;
+using System.Threading.Tasks;
+using Lab1.Models;
 using Lab1.Services;
 
-Console.OutputEncoding = System.Text.Encoding.UTF8;
+class Program
+{
+    static async Task Main(string[] args)
+    {
+        Console.OutputEncoding = System.Text.Encoding.UTF8;
 
-var studio = new DetailingStudio("DetailPro");
+        var studio = new DetailingStudio("DetailPro");
+        var wash = new CarWash(450m, 40, isContactless: true, withInteriorCleaning: false);
+        var polish = new Polishing(3500m, 180, "середнє", withWaxProtection: true);
 
-// Послуги
-studio.AddService(new CarWash(450m, 40, isContactless: true, withInteriorCleaning: false));
-studio.AddService(new CarWash(800m, 70, isContactless: false, withInteriorCleaning: true));
-studio.AddService(new Polishing(3500m, 180, "середнє", withWaxProtection: true));
-studio.AddService(new Polishing(5200m, 240, "глибоке", withWaxProtection: true));
-studio.AddService(new CeramicCoating(18000m, 600, layersCount: 3, warrantyMonths: 24));
+        studio.AddService(wash);
+        studio.AddService(polish);
 
-// Клієнти
-var c1 = new Client("Олег", "Гончар", "+380501112233", "BMW X5", "AA 1234 BB");
-var c2 = new Client("Ірина", "Савчук", "+380672223344", "Toyota RAV4", "BC 5678 KM");
+        // 1. Инициализация CRUD-сервиса
+        string filePath = "clients_data.json";
+        var clientService = new CrudServiceAsync<Client>(filePath);
 
-// Майстри
-var d1 = new Detailer("Андрій", "Кравець", "+380631112200", "Полірування", 7, 350m);
-var d2 = new Detailer("Максим", "Ткачук", "+380931113300", "Кераміка", 5, 420m);
+        Console.WriteLine("=== Багатопотокова генерація 1000 клієнтів (Parallel.For) ===");
 
-studio.AddPerson(c1);
-studio.AddPerson(c2);
-studio.AddPerson(d1);
-studio.AddPerson(d2);
-// Демонстрація
-studio.PrintPriceList();
-studio.PrintStaff();
+        // 2. Многопоточная генерация 1000 объектов с помощью Parallel.For
+        Parallel.For(0, 1000, i =>
+        {
+            var newClient = Client.CreateNew();
 
-Console.WriteLine("\n=== Оформлення замовлень ===");
-studio.CreateOrder(c1, new CarWash(450m, 40, true, false));
-studio.CreateOrder(c1, new Polishing(3500m, 180, "середнє", true));
-studio.CreateOrder(c2, new CeramicCoating(18000m, 600, 3, 24));
+            // Начисляем случайные услуги для расчетов
+            if (i % 2 == 0) newClient.OrderedServices.Add(wash);
+            if (i % 3 == 0) newClient.OrderedServices.Add(polish);
 
-studio.PrintOrders();
+            // Синхронный вызов внутри Parallel для проверки SemaphoreSlim
+            clientService.CreateAsync(newClient).GetAwaiter().GetResult();
+        });
 
-Console.WriteLine($"\nЗагальний дохід студії: {studio.TotalRevenue()} грн");
+        // Сохранение в файл
+        await clientService.SaveAsync();
+        Console.WriteLine($"Дані успішно збережені у файл: {filePath}\n");
 
-Console.WriteLine("\n=== Оновлена картка клієнта ===");
-Console.WriteLine(c1.GetInfo());
+        // 3. Анализ сгенерированных данных через LINQ
+        var allClients = await clientService.ReadAllAsync();
+
+        // Выбираем только клиентов с заказами, чтобы статистика была корректной
+        var activeClients = allClients.Where(c => c.TotalSpent() > 0).ToList();
+
+        var minSpent = activeClients.Min(c => c.TotalSpent());
+        var maxSpent = activeClients.Max(c => c.TotalSpent());
+        var avgSpent = activeClients.Average(c => c.TotalSpent());
+
+        Console.WriteLine("=== Статистика по витратах клієнтів (LINQ) ===");
+        Console.WriteLine($"Мін. чек клієнта: {minSpent:C2}");
+        Console.WriteLine($"Макс. чек клієнта: {maxSpent:C2}");
+        Console.WriteLine($"Середній чек клієнта: {avgSpent:C2}\n");
+
+        // 4. Пагинация
+        Console.WriteLine("=== Демонстрація пагінації (Сторінка 2, 5 елементів) ===");
+        var pagedClients = await clientService.ReadAllAsync(2, 5);
+        foreach (var c in pagedClients)
+        {
+            Console.WriteLine(c.GetInfo());
+        }
+
+        // 5. Демонстрация примитивов синхронизации
+        SyncPrimitivesDemo.RunDemo();
+    }
+}
