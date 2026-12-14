@@ -1,0 +1,6 @@
+@DetailingStudio.REST_HostAddress = http://localhost:5280
+
+GET {{DetailingStudio.REST_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

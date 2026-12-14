@@ -12,26 +12,26 @@ public static class SyncPrimitivesDemo
 
     public static void RunDemo()
     {
-        Console.WriteLine("\n=== Демонстрація примітивів синхронізації ===");
+        Console.WriteLine("\n=== Р”РµРјРѕРЅСЃС‚СЂР°С†С–СЏ РїСЂРёРјС–С‚РёРІС–РІ СЃРёРЅС…СЂРѕРЅС–Р·Р°С†С–С— ===");
 
-        Task.Run(() = > LockMethod("Майстер Андрій"));
-        Task.Run(() = > LockMethod("Майстер Максим"));
+        Task.Run(() => LockMethod("РњР°Р№СЃС‚РµСЂ РђРЅРґСЂС–Р№"));
+        Task.Run(() => LockMethod("РњР°Р№СЃС‚РµСЂ РњР°РєСЃРёРј"));
 
         for (int i = 1; i <= 3; i++)
         {
             int carNum = i;
-            Task.Run(() = > SemaphoreMethod(carNum));
+            Task.Run(() => SemaphoreMethod(carNum));
         }
 
-        Task.Run(() = >
+        Task.Run(() =>
         {
-            Console.WriteLine("[AutoResetEvent] Бокс мийки зайнятий, очікування...");
+            Console.WriteLine("[AutoResetEvent] Р‘РѕРєСЃ РјРёР№РєРё Р·Р°Р№РЅСЏС‚РёР№, РѕС‡С–РєСѓРІР°РЅРЅСЏ...");
             _autoResetEvent.WaitOne();
-            Console.WriteLine("[AutoResetEvent] Бокс вільний! Заганяємо авто.");
+            Console.WriteLine("[AutoResetEvent] Р‘РѕРєСЃ РІС–Р»СЊРЅРёР№! Р—Р°РіР°РЅСЏС”РјРѕ Р°РІС‚Рѕ.");
         });
 
         Thread.Sleep(1000);
-        Console.WriteLine("[AutoResetEvent] Автомобіль виїхав, звільняємо бокс...");
+        Console.WriteLine("[AutoResetEvent] РђРІС‚РѕРјРѕР±С–Р»СЊ РІРёС—С…Р°РІ, Р·РІС–Р»СЊРЅСЏС”РјРѕ Р±РѕРєСЃ...");
         _autoResetEvent.Set();
 
         Thread.Sleep(2000);
@@ -39,21 +39,21 @@ public static class SyncPrimitivesDemo
 
     private static void LockMethod(string name)
     {
-        lock(_lockObject)
+        lock (_lockObject)
         {
-            Console.WriteLine($"[Lock] {name} працює на складі хімії (критична секція).");
+            Console.WriteLine($"[Lock] {name} РїСЂР°С†СЋС” РЅР° СЃРєР»Р°РґС– С…С–РјС–С— (РєСЂРёС‚РёС‡РЅР° СЃРµРєС†С–СЏ).");
             Thread.Sleep(500);
-            Console.WriteLine($"[Lock] {name} вийшов зі складу.");
+            Console.WriteLine($"[Lock] {name} РІРёР№С€РѕРІ Р·С– СЃРєР»Р°РґСѓ.");
         }
     }
 
     private static void SemaphoreMethod(int id)
     {
-        Console.WriteLine($"[Semaphore] Авто {id} очікує заїзду на полірування (макс 2 місця)...");
+        Console.WriteLine($"[Semaphore] РђРІС‚Рѕ {id} РѕС‡С–РєСѓС” Р·Р°С—Р·РґСѓ РЅР° РїРѕР»С–СЂСѓРІР°РЅРЅСЏ (РјР°РєСЃ 2 РјС–СЃС†СЏ)...");
         _semaphore.WaitOne();
-        Console.WriteLine($"[Semaphore] Авто {id} заїхало на полірування.");
+        Console.WriteLine($"[Semaphore] РђРІС‚Рѕ {id} Р·Р°С—С…Р°Р»Рѕ РЅР° РїРѕР»С–СЂСѓРІР°РЅРЅСЏ.");
         Thread.Sleep(500);
-        Console.WriteLine($"[Semaphore] Авто {id} виїхало.");
+        Console.WriteLine($"[Semaphore] РђРІС‚Рѕ {id} РІРёС—С…Р°Р»Рѕ.");
         _semaphore.Release();
     }
 }
